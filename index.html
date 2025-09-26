@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Patient Dashboard</title>
+  <style>
+    body { font-family: Arial, sans-serif; background: #f3f8f6; margin: 0; padding: 0; font-size: 18px;}
+    .dashboard { display: grid; grid-template-columns: 1fr 2fr 1fr; grid-gap: 20px; padding: 30px; }
+    .card { background: #fff; border-radius: 10px; padding: 20px; box-shadow: 0 4px 10px rgba(0,0,0,0.1); font-size: 16px;}
+    .profile { text-align: center; }
+    .avatar { width: 70px; height: 70px; border-radius: 50%; background: #008060; color: #fff; display: flex; align-items: center; justify-content: center; font-size: 28px; margin: auto; }
+    .section-title { font-weight: bold; margin-bottom: 10px; color: #004d40; font-size: 20px; }
+    .notification { background: #e8f5e9; padding: 10px; border-radius: 6px; margin: 8px 0; cursor: pointer; font-size: 16px;}
+    .button { background: #008060; color: white; padding: 10px 16px; border: none; border-radius: 6px; cursor: pointer; margin: 5px; font-size: 16px;}
+    .button:hover { background: #00694d; }
+    .icons { display: flex; justify-content: space-around; margin-top: 20px; }
+    .icons img { width: 35px; height: 35px; cursor: pointer; }
+    /* Modal */
+    .modal { display: none; position: fixed; z-index: 10; left: 0; top: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); justify-content: center; align-items: center; }
+    .modal-content { background: white; padding: 20px; border-radius: 10px; width: 50%; text-align: center; }
+    .close { float: right; font-size: 20px; cursor: pointer; }
+    .language-list button { display: block; margin: 8px auto; padding: 8px 12px; border: 1px solid #008060; background: #e0f2f1; border-radius: 5px; cursor: pointer; width: 60%; }
+    .chat-box { display: none; flex-direction: column; height: 300px; border: 1px solid #ccc; border-radius: 8px; padding: 10px; font-size: 16px;}
+    .chat-messages { flex: 1; overflow-y: auto; margin-bottom: 10px; padding: 5px; border: 1px solid #ddd; border-radius: 5px; font-size: 16px; }
+    .chat-input { display: flex; font-size: 15px;}
+    .chat-input input { flex: 1; padding: 8px; border: 1px solid #ccc; border-radius: 5px 0 0 5px; font-size: 16px; }
+    .card.book-therapy select, .card.book-therapy input, .card.book-therapy textarea { width: 100%; padding: 8px; margin-top: 5px; border: 1px solid #ccc; border-radius: 5px; font-size: 16px; }
+    .chat-input button { padding: 8px 12px; border: none; background: #008060; color: white; border-radius: 0 5px 5px 0; cursor: pointer; font-size: 15px;}
+  </style>
+</head>
+<body>
+
+<div class="dashboard">
+  <!-- Left Column -->
+  <div>
+    <div class="card profile">
+      <div class="avatar">SJ</div>
+      <h3 id="patientName">Samriddhi Jaiswal</h3>
+      <p id="patientInfo">Age: 21 | Female | NIMS University</p>
+    </div>
+    <div class="card notifications">
+      <div class="section-title" id="notificationsTitle">Notifications</div>
+      <div class="notification">⚠️ Appointment Cancelled</div>
+      <div class="notification">✅ Session Completed</div>
+    </div>
+    <div class="card book-therapy">
+      <div class="section-title" id="bookTherapyTitle">Book Therapy</div>
+      <label id="therapyLabel">Therapy:</label>
+      <select id="therapyType">
+        <option>Shirodhara</option>
+        <option>Abhyanga</option>
+        <option>Basti</option>
+      </select><br><br>
+      <label id="dateLabel">Date:</label>
+      <input type="date" id="therapyDate"><br><br>
+      <label id="timeLabel">Time:</label>
+      <input type="time" id="therapyTime"><br><br>
+      <label id="notesLabel">Notes:</label><br>
+      <textarea rows="2" cols="30" id="therapyNotes">Sample note: mild headache</textarea><br><br>
+      <button class="button" id="confirmBooking">Confirm Booking</button>
+    </div>
+  </div>
+
+  <!-- Middle Column -->
+  <div>
+    <div class="card appointments">
+      <div class="section-title" id="appointmentsTitle">Upcoming Appointments</div>
+      <ul id="appointmentsList">
+        <li><b>Shirodhara</b> - Room 1 <br> Meera · 2025-09-23 · 15:00</li>
+      </ul>
+    </div>
+    <div class="card therapy-progress">
+      <div class="section-title" id="progressTitle">Therapy Progress</div>
+      <canvas id="progressChart"></canvas>
+    </div>
+  </div>
+
+  <!-- Right Column -->
+  <div>
+    <div class="card">
+      <div class="section-title" id="quickActionsTitle">Quick Actions</div>
+      <button class="button" id="messageBtn">Message Therapist</button>
+      <button class="button" id="dietBtn">View Diet Chart</button>
+    </div>
+    <div class="card">
+      <div class="section-title" id="smartFeaturesTitle">Smart Features</div>
+      <div class="icons">
+        <img src="https://img.icons8.com/ios-filled/50/000000/marker.png" title="GPS Location">
+        <img src="https://img.icons8.com/ios-filled/50/000000/microphone.png" title="Voice Assistant">
+        <img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTdZ9dExjxM5bzlQbdh_gLIt2cWMOzQmil8TA&s" title="Chatbot">
+        <img src="https://media.istockphoto.com/id/831648336/vector/translate-icon-vector-translation-from-japanese-to-english-flat-icon.jpg?s=612x612&w=0&k=20&c=EArygXGP2icnbN8JTe4t2ajifXp6ay8zODYLAE6AnWw=" id="langBtn" title="Multilingual Support">
+      </div>
+    </div>
+    <div class="card chat-box" id="chatBox">
+      <div class="chat-messages" id="chatMessages"></div>
+      <div class="chat-input">
+        <input type="text" id="chatInput" placeholder="Type your message...">
+        <button id="sendBtn">Send</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Diet Modal -->
+<div class="modal" id="dietModal">
+  <div class="modal-content">
+    <span class="close" id="closeDiet">&times;</span>
+    <h2>Dietary Chart</h2>
+    <p>🌿 Morning: Herbal tea + fruits</p>
+    <p>🥗 Lunch: Light khichdi with ghee</p>
+    <p>🥦 Evening: Steamed vegetables + soup</p>
+    <p>🥛 Night: Warm turmeric milk</p>
+  </div>
+</div>
+
+<!-- Language Modal -->
+<div class="modal" id="languageModal">
+  <div class="modal-content">
+    <span class="close" id="closeLang">&times;</span>
+    <h2>Select Language</h2>
+    <div class="language-list">
+      <button data-lang="en">English</button>
+      <button data-lang="hi">हिन्दी (Hindi)</button>
+      <button data-lang="bn">বাংলা (Bengali)</button>
+      <button data-lang="ta">தமிழ் (Tamil)</button>
+      <button data-lang="te">తెలుగు (Telugu)</button>
+      <button data-lang="ml">മലയാളം (Malayalam)</button>
+      <button data-lang="mr">मराठी (Marathi)</button>
+      <button data-lang="gu">ગુજરાતી (Gujarati)</button>
+      <button data-lang="pa">ਪੰਜਾਬੀ (Punjabi)</button>
+      <button data-lang="kn">ಕನ್ನಡ (Kannada)</button>
+    </div>
+  </div>
+</div>
+
+<!-- Notification Modal -->
+<div class="modal" id="notificationModal">
+  <div class="modal-content">
+    <span class="close" id="closeNotification">&times;</span>
+    <h2>Notification</h2>
+    <p id="notificationText"></p>
+  </div>
+</div>
+
+<!-- Chart.js -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+  // Chart.js
+  new Chart(document.getElementById('progressChart'), {
+    type: 'line',
+    data: {
+      labels: ['07/04','07/10','07/16','07/20','08/05','08/20','09/10','09/20'],
+      datasets: [{ label: 'Progress Score', data: [3,4,5,6,6,7,7,8], borderColor: '#008060', backgroundColor: '#80cbc4', fill: true, tension: 0.3 }]
+    }
+  });
+
+  // Diet Modal
+  const dietModal = document.getElementById("dietModal");
+  document.getElementById("dietBtn").onclick = () => dietModal.style.display = "flex";
+  document.getElementById("closeDiet").onclick = () => dietModal.style.display = "none";
+
+  // Language Modal
+  const langModal = document.getElementById("languageModal");
+  document.getElementById("langBtn").onclick = () => langModal.style.display = "flex";
+  document.getElementById("closeLang").onclick = () => langModal.style.display = "none";
+
+  // Language Selection
+  const translations = { 
+    en:{notificationsTitle:"Notifications",bookTherapyTitle:"Book Therapy",therapyLabel:"Therapy:",dateLabel:"Date:",timeLabel:"Time:",notesLabel:"Notes:",confirmBooking:"Confirm Booking",appointmentsTitle:"Upcoming Appointments",progressTitle:"Therapy Progress",quickActionsTitle:"Quick Actions",smartFeaturesTitle:"Smart Features"},
+    hi:{notificationsTitle:"सूचनाएं",bookTherapyTitle:"थेरेपी बुक करें",therapyLabel:"थेरेपी:",dateLabel:"तारीख:",timeLabel:"समय:",notesLabel:"नोट्स:",confirmBooking:"बुकिंग की पुष्टि करें",appointmentsTitle:"आगामी अपॉइंटमेंट",progressTitle:"थेरेपी प्रगति",quickActionsTitle:"त्वरित क्रियाएँ",smartFeaturesTitle:"स्मार्ट सुविधाएं"}
+    // add others...
+  };
+  document.querySelectorAll(".language-list button").forEach(btn=>{
+    btn.addEventListener("click",()=>{
+      const lang=btn.dataset.lang;
+      const t=translations[lang];
+      if(t){ for(let key in t) document.getElementById(key).innerText=t[key]; }
+      langModal.style.display="none";
+    });
+  });
+
+  // Notifications Modal
+  const notificationModal=document.getElementById("notificationModal");
+  const closeNotification=document.getElementById("closeNotification");
+  const notificationText=document.getElementById("notificationText");
+  document.querySelectorAll(".notification").forEach(note=>{
+    note.onclick=()=>{ notificationText.innerText=note.innerText; notificationModal.style.display="flex"; };
+  });
+  closeNotification.onclick=()=>notificationModal.style.display="none";
+
+  // Booking Therapy
+  document.getElementById("confirmBooking").onclick=()=>{
+    const therapy=document.getElementById("therapyType").value;
+    const date=document.getElementById("therapyDate").value;
+    const time=document.getElementById("therapyTime").value;
+    const notes=document.getElementById("therapyNotes").value;
+    if(therapy && date && time){
+      const li=document.createElement("li");
+      li.innerHTML=`<b>${therapy}</b> - Room 2 <br> Notes: ${notes} · ${date} · ${time}`;
+      document.getElementById("appointmentsList").appendChild(li);
+      alert("Therapy booked successfully!");
+    } else { alert("Please fill in all fields!"); }
+  };
+
+  // Chat Box
+  const chatBox=document.getElementById("chatBox");
+  document.getElementById("messageBtn").onclick=()=>chatBox.style.display="flex";
+  document.getElementById("sendBtn").onclick=()=>{
+    let msg=document.getElementById("chatInput").value;
+    if(msg.trim()){
+      const chatMessages=document.getElementById("chatMessages");
+      chatMessages.innerHTML+=`<div><b>You:</b> ${msg}</div>`;
+      chatMessages.scrollTop=chatMessages.scrollHeight;
+      document.getElementById("chatInput").value="";
+    }
+  };
+</script>
+</body>
+</html>
